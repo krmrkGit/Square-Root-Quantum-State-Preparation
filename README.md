@@ -1,2 +1,54 @@
 # Square-Root-Quantum-State-Preparation
-We implement a quantum circuit preparing a quantum state according to the square root function. This is a simplified version of the algorithm from the paper "Quantum state preparation via piecewise QSVT."
+This project implements a quantum circuit preparing a quantum state according to the square root function. This is a simplified version of the algorithm from the paper ["Quantum state preparation via piecewise QSVT"](https://quantum-journal.org/papers/q-2025-07-03-1786/pdf/). 
+
+# Overview
+The goal of this project is to implement a simplified version of the piecewise QSVT state preparation algorithm in
+https://quantum-journal.org/papers/q-2025-07-03-1786/pdf/.
+
+The rough idea of this paper is that given a reasonable function 
+$f(x)$ and $n$ qubits in states $|00...0\rangle$, efficiently we construct a quantum circuit so that after applying the circuit, the coefficient of $|x\rangle$ becomes approximately $f(x)$ for each $x=0,1,..,2^n-1$ (up to the normalization of the coefficients so that the norm is 1, as well as the linear transformation of the input variable $x$). The paper achieves this by splitting the domain of the function $f(x)$ into segments and then approximating it by polynomials (piecewise). The technique the paper uses to construct a quantum circuit realizing these polynomials piecewise is called "piecewise QSVT."
+
+As an example, the paper disucsses the function $\sqrt{x}$ (or more generally $x^{\alpha}$ with 
+$\alpha\in (0,1)$
+) on the domain $[0,1]$.
+Due to the normalization and the scaling, the goal is to load the state
+$$\frac{1}{\sqrt{\mathcal{N}}} \sum_{x=0}^{2^n-1}\sqrt{\frac{x}{2^n}} |x\rangle,$$
+where 
+$\mathcal{N}=\sum_{x=0}^{2^n-1}{\frac{x}{2^n}}.$
+
+ In this case, the interval  is split up into segments of form 
+ $[2^{-i}, 2^{-i+1}]$
+ for integers $i=1,..,n$ and the last segment $[0,2^{-n}]$. The polynomials in these pieces are approximated using Chebyshev approximations.   
+
+In this project, we implement the state preparation of the function $\sqrt{x}$ using the same technique, but only for a single segment like $[\frac{1}{4}, \frac{1}{2}]$.
+Due to this simplification, we use QSVT instead of piecewise QSVT, but we follow the same general strategy.
+
+# the main function 'state_prep_sqrt_parity_split()'
+
+In short, our main function 'state_prep_sqrt_parity_split()' achieves the following. The inputs are the following items.
+
+*   $[a,b]$ is an interval with $0<a<b<1$ on which we approximate the function $\sqrt{x}$
+*   $n$ is the number of qubits
+*   $d$ is the degree of the Chebyshev approximation.   
+
+The program returns a quantum circuit which sends the state $|n \textit{ copies of }0⟩\otimes |00...0⟩$ (the second half is the ancilla qubits) to a state which is **_approximately_** equal to
+$$\frac{1}{\mathcal{N}}\sum_{x=0}^{2^n-1}p_{a,b}(1-2\cdot \frac{x}{2^n})|x⟩\otimes |00...0\rangle$$
+Here,
+$$p_{a,b}(x)= \sqrt{\frac{a-b}{2}x+\frac{a+b}{2})}$$
+for $x\in [-1,1]$, which is a transformation of the function $\sqrt{x}$ on the domain $[a,b]$, so that the domain is now redefined to be $[-1,1]$ and the input variable is reflected. For instance, in the summation above, $x=0$ would yield the coefficient $p_{a,b}(1)=\sqrt{a}$, and $x=2^n-1$ would yield a coefficient that's close to $p_{a,b}(-1)=\sqrt{b}$. Also, $\mathcal{N}$ is a normalization factor so that the norm of the coefficients is 1.
+
+The output state is only 
+**_approximately_**
+equal to the summation for two reasons. Firstly, there is a small probability that we get a garbage state which we minimize by amplitude amplification. Secondly, our construction is inherently an approximation of the square root function via the degree $d$ Chebyshev approximation on the given interval.
+
+# General idea of the main function
+
+The rough idea of the algorithm is the following.
+
+1.   Linear block encoding. This produces a block encoding so that the coefficient of $|x\rangle\otimes |00...0\rangle$ is $1-2\cdot \frac{x}{2^n}$ for each $x$, up to simultaneous scaling.
+1.   Pre-computing the degree $d$ Chebyshev polynomial approximation on the interval.
+1. QSVT step. This has the effect of transforming the linear block encoding from before to a polynomial block encoding. Here, we use the polynomial from step 2. This has two complications: (a) the polynomial can be of mixed parity (i.e. contains odd and even degree terms) (b) the imaginary part of QSVT can contain garbage.
+1. Amplitude Amplification. By nature of block encoding, the final result will be the mixture of the desired states and garbage states. They can be distinguished by whether appropriate flag qubits are zero or not. We amplify the coefficients of the expected states using GroverOperator.
+
+# Samples
+
