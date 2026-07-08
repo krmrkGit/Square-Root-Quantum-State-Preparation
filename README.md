@@ -31,7 +31,7 @@ In short, our main function 'state_prep_sqrt_parity_split()' achieves the follow
 *   $n$ is the number of qubits
 *   $d$ is the degree of the Chebyshev approximation.   
 
-The program returns a quantum circuit which sends the state $|n \textit{ copies of }0⟩\otimes |00...0⟩$ (the second half is the ancilla qubits) to a state which is **_approximately_** equal to
+The program returns a quantum circuit (and an additional sub-circuit) which sends the state $|n \textit{ copies of }0⟩\otimes |00...0⟩$ (the second half is the ancilla qubits) to a state which is **_approximately_** equal to
 $$\frac{1}{\mathcal{N}}\sum_{x=0}^{2^n-1}p_{a,b}(1-2\cdot \frac{x}{2^n})|x⟩\otimes |00...0\rangle$$
 Here,
 $$p_{a,b}(x)= \sqrt{\frac{a-b}{2}x+\frac{a+b}{2}}$$
