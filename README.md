@@ -82,8 +82,19 @@ In the sequel, we will explain some key components of the circuit.
 1. real_register (1 qubit) This is used for isolating the real part of the QSVT.
 
 # Linear block encoding 
-The goal here is to produce a linearly decreasing sequence of coefficients from 1 to -1 over the $2^n$ possible states. The key trick here is to use a helper "k_register" of the same size. 
-The circuit structure is in the Figure 1 of the paper. 
+The goal here is to produce a linearly decreasing sequence of coefficients from 1 to -1 over the $2^n$ possible states. The key trick here is to use a helper register "k_register" of the same size. Roughly speaking, we prepare the helper register in the uniform state using the Hadamard gate, and then we count for how many of these distinct states of k_register, the sum of the indices of k_register and the x_register will be at least $2^n$. The number of such states of k_register linearly increases as the function of the index of the x_register. Thus, we can use this trick to produce linearly decreasing coefficeints. 
+The following circuit structure is from the original paper. 
+![fig1](fig1.png)
+In my implementation, the function 'carry()' checks whether adding up the indices of x_reister and k_register will overflow n-qubits.
 
+# Chebyshev approximation 
+This is fairly standard and can be implemented by numpy library. My function get_approx_sqrt() completes this task.
 
+# QSVT
+This part is somewhat technical, and my implementation diverges from the one of the paper. In the paper, they consider a multiplexed variant of a mixed parity QSVT (see Figure 5 of the paper) which is needed in the presence of multiple segments to consider simultaneously. Even in our single segment setup, we still need to deal with QSVT applied to a polynomial of mixed parity. To deal with this mixedness, we use the LCU technique where we consider the odd degree part and the even degree part of the polynomial separately and combine them by using a superposition via the LCU qubit. The angles needed for each QSVT are computed using 'poly_to_angles()' method of pennylane, but in order to deal with the previous constructed block encoding, we build the QSVT sequence manually. This is handled in 'build_parity_qc()' with the help of 'ancilla_rotation_gate()' function.
+
+Another complication here is that the QSVT implemented this way is only correct on the real part (see [pennylane](https://docs.pennylane.ai/en/stable/code/api/pennylane.qsvt.html)). For this reason, we isolate the real part by using real_register. In my code, 'real_isolation_qc' is the circuit achieving this. The construciton of this circuit boils down to the fact that the real part of a unitary matrix can be obtained by summing the matrix with its inverse (up to scaling).  
+
+# Amplitude amplification 
+This part appears fairly standard, and this is impemented in 'amplification()' function via GroverOperator library. This part has the effect of amplifying the states whose ancilla qubits are in the 0 states.
 
