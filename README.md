@@ -72,4 +72,18 @@ We use the degree 3 Chevyshev approximation of the square root function on the d
 By applying amplitude amplification, we minimize the garbage states. As a result, the values of the target function are close to the observed data points. 
 ![state prep_full](state_prep_full.png)
 
+In the sequel, we will explain some key components of the circuit.  
+# Registers used
+1. x_register (n qubits) This is the main register. We aim to prepare its states. 
+1. k_register (n qubits) This is the helper regiter for linear block encoding.
+1. carry_register (n qubits) This is used for "compute carry" logic in linear block encoding.
+1. flag_register (1 qubit) This is also used in linear block encoding for phase flip.
+1. lcu_register (1 qubit) This is used for adding up the even/odd degree QSVT's.
+1. real_register (1 qubit) This is used for isolating the real part of the QSVT.
+
+# Linear block encoding 
+The goal here is to produce a linearly decreasing sequence of coefficients from 1 to -1 over the $2^n$ possible states. The key trick here is to use a helper "k_register" of the same size. 
+The circuit structure is in the Figure 1 of the paper. 
+
+
 
