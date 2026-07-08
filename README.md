@@ -34,7 +34,7 @@ In short, our main function 'state_prep_sqrt_parity_split()' achieves the follow
 The program returns a quantum circuit which sends the state $|n \textit{ copies of }0⟩\otimes |00...0⟩$ (the second half is the ancilla qubits) to a state which is **_approximately_** equal to
 $$\frac{1}{\mathcal{N}}\sum_{x=0}^{2^n-1}p_{a,b}(1-2\cdot \frac{x}{2^n})|x⟩\otimes |00...0\rangle$$
 Here,
-$$p_{a,b}(x)= \sqrt{\frac{a-b}{2}x+\frac{a+b}{2})}$$
+$$p_{a,b}(x)= \sqrt{\frac{a-b}{2}x+\frac{a+b}{2}}$$
 for $x\in [-1,1]$, which is a transformation of the function $\sqrt{x}$ on the domain $[a,b]$, so that the domain is now redefined to be $[-1,1]$ and the input variable is reflected. For instance, in the summation above, $x=0$ would yield the coefficient $p_{a,b}(1)=\sqrt{a}$, and $x=2^n-1$ would yield a coefficient that's close to $p_{a,b}(-1)=\sqrt{b}$. Also, $\mathcal{N}$ is a normalization factor so that the norm of the coefficients is 1.
 
 The output state is only 
@@ -50,5 +50,26 @@ The rough idea of the algorithm is the following.
 1. QSVT step. This has the effect of transforming the linear block encoding from before to a polynomial block encoding. Here, we use the polynomial from step 2. This has two complications: (a) the polynomial can be of mixed parity (i.e. contains odd and even degree terms) (b) the imaginary part of QSVT can contain garbage.
 1. Amplitude Amplification. By nature of block encoding, the final result will be the mixture of the desired states and garbage states. They can be distinguished by whether appropriate flag qubits are zero or not. We amplify the coefficients of the expected states using GroverOperator.
 
-# Samples
+# Example with visualizations
+Consider 
+$[a,b]=[\frac{1}{4},\frac{1}{2}]$, $n=d=3$.
+
+* (Step 1) In this case, the linear block encoding step yields the following (on the target bases):
+![linear block](linear_block.png)
+
+We are implementing the linear function whose output values span roughly between -1 and 1 for the input values $x=0,1,2,..,7$ (because $n=3$), so we obtain this graph. 
+
+* (Interlude) As a simple example of a QSVT which transforms $x\in [-1,1]$ to $f(x)=2x^2-1$, we obtain the following: 
+![quadratic](quadratic_example_state_prep.png)
+
+This polynomial is simpler than the actual degree 3 Chebyshev approximation since it is an even polynomial. 
+
+* (Steps 2 & 3)
+We use the degree 3 Chevyshev approximation of the square root function on the domain $[\frac{1}{4},\frac{1}{2}]$ (whose input is appropriately rescaled to fit the interval $[-1,1]$). This is more technical since it is of mixed parity. Notice that the observed data points are much smaller than the values on the target graph of the normalized square root function. However, up to a scaling, they are close to each other. This is caused by the presence of garbage states for the bases whose ancilla qubits are nonzero.
+![state prep no AA](state_prep_no_AA.png)
+
+* (Step 4)
+By applying amplitude amplification, we minimize the garbage states. As a result, the values of the target function are close to the observed data points. 
+![state prep_full](state_prep_full.png)
+
 
